@@ -3,3 +3,4 @@ data/*.tmp
 __pycache__/
 .claude/
 .DS_Store
+test_test/

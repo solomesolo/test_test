@@ -1,4 +1,4 @@
-# GoMedicus Health Marketplace (local)
+# GoMedicus Health Marketplace
 
 Click-through prototype turned into a small working app. No install needed: Python 3 standard library only.
 
@@ -7,6 +7,14 @@ Click-through prototype turned into a small working app. No install needed: Pyth
     python3 server.py        # → http://localhost:3001
 
 Demo account: `lena.hoffmann@example.de` / `demo-password` (or register a new one in the order flow).
+
+## Static hosting (Vercel)
+
+The site also runs without `server.py`, on any static host. `vercel.json` serves the `public/` folder as is, no build step.
+
+- When no server answers `/api/health`, the page switches to **browser mode**: accounts, orders, connections and sync are stored in that browser's localStorage, and the assistant runs the built-in matcher in the browser (`public/js/assistant-local.js`). The demo account works the same way.
+- Browser mode is for demos only: data stays in one browser, and Claude mode is not available.
+- `public/js/partners.js` is generated from `data/partners.json` each time `server.py` starts. After editing the catalogue, start the server once (or run `python3 -c "import server; server.write_catalog_js()"`) and commit the updated file.
 
 ## What works
 
@@ -38,8 +46,9 @@ The "Ask AI" button (bottom right, in the header, and in the search bar) opens a
 - `server.py` – static file server + JSON API (`/api/me`, `/api/auth/*`, `/api/orders`, `/api/connections/:id`)
 - `data/db.json` – the database (created on first run; delete it to reset to the demo seed)
 - `public/index.html` – the page (template + component logic)
-- `data/partners.json` – partner catalogue (products, badges, similar-company ranking); the server serves it to the page as `/js/partners.js`
+- `data/partners.json` – partner catalogue (products, landing-page content, similar-company ranking, data trends); written to `public/js/partners.js` for the page
 - `assistant.py` – AI assistant (Claude + built-in fallback)
 - `public/js/assistant.js`, `public/css/theme.css` – chat widget and the visual layer (fonts, motion, polish)
-- `public/js/api.js` – front-end API client
+- `public/js/api.js` – front-end API client (server mode, or browser mode on static hosts)
+- `vercel.json` – static deployment of `public/`
 - `public/vendor/` – React, design-system runtime and icons, served locally

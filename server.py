@@ -38,6 +38,19 @@ def check_pw(password, stored):
     return secrets.compare_digest(hash_pw(password, salt), stored)
 
 
+def catalog_js():
+    return "window.GM_PARTNERS = " + json.dumps(assistant.load_catalog(), ensure_ascii=False) + ";\n"
+
+
+def write_catalog_js():
+    """Keep public/js/partners.js in step with data/partners.json, so static hosts (Vercel) can serve it."""
+    path = os.path.join(PUBLIC, "js", "partners.js")
+    body = catalog_js()
+    if not os.path.exists(path) or open(path, encoding="utf-8").read() != body:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(body)
+
+
 def seed_db():
     return {
         "users": [{
@@ -151,7 +164,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?", 1)[0] == "/js/partners.js":
             # The catalogue lives in data/partners.json; the page gets it as a script.
-            body = ("window.GM_PARTNERS = " + json.dumps(assistant.load_catalog(), ensure_ascii=False) + ";\n").encode()
+            body = catalog_js().encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -283,6 +296,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     load_db()
+    write_catalog_js()
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     print("GoMedicus Health Marketplace running at http://localhost:%d" % PORT)
     try:

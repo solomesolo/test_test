@@ -75,9 +75,17 @@
       text = (text || '').trim(); if (!text || busy) return;
       msgs.push({ role: 'user', content: text }); busy = true; render();
       try {
-        const res = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: msgs.map(m => ({ role: m.role, content: m.content })), context: location.hash }) });
-        const d = await res.json();
+        const history = msgs.map(m => ({ role: m.role, content: m.content }));
+        let d = null;
+        const onServer = window.GM_API && GM_API.mode ? (await GM_API.mode()) === 'server' : true;
+        if (onServer) {
+          const res = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages: history, context: location.hash }) });
+          if (res.ok) d = await res.json();
+        }
+        // Static hosting (no server.py): answer in the browser with the built-in assistant.
+        if (!d && window.GMLocalAssistant) { await new Promise(r => setTimeout(r, 350)); d = GMLocalAssistant.answer(history); }
+        if (!d) throw new Error('no answer');
         msgs.push({ role: 'assistant', content: d.reply || 'Sorry, something went wrong.', picks: d.picks || [], suggestions: d.suggestions || [], engine: d.engine });
       } catch (e) {
         msgs.push({ role: 'assistant', content: 'I could not reach the server. Please try again.', suggestions: [text] });
